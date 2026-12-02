@@ -121,6 +121,10 @@
     font-size: 12px;
   }
   .sheet-app .siglabel { font-weight: bold; text-align: center; margin-top: 2px; font-size: 12px; }
+  .sheet-app .app-representative-signature { width: 62%; margin: 5px 0 0 auto; text-align: center; }
+  .sheet-app .app-representative-signature .printed-signature { width: 100%; height: 22px; margin: 0 auto -1px; }
+  .sheet-app .app-representative-line { border-bottom: 1px solid #111; min-height: 15px; font-size: 11px; line-height: 14px; }
+  .sheet-app .app-representative-signature .siglabel { font-size: 10px; margin-top: 1px; }
   .sheet-app .righttop { display: grid; grid-template-rows: 25mm 1fr; }
   .sheet-app .investigation { padding: 3px 6px; border-bottom: 1.4px solid #111; }
   .sheet-app .investigation-title { text-align: center; margin: 1px 0 6px; font-weight: bold; }
@@ -338,10 +342,17 @@
   }
   .sheet-contract .witnesses {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 80px;
-    margin-top: 32px;
+    grid-template-columns: 1fr;
+    width: 48%;
+    margin: 32px 0 0 auto;
     text-align: center;
+  }
+  .sheet-contract .contract-representative-signature {
+    display: block;
+    width: 75%;
+    height: 38px;
+    object-fit: contain;
+    margin: 0 auto 2px;
   }
 
   /* =========================================================
@@ -492,6 +503,19 @@
     height: 38px;
     margin: 0 auto 2px;
   }
+  .sheet-waiver .signature .waiver-representative-signature {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .sheet-waiver .signature .waiver-representative-signature .printed-signature {
+    order: 0;
+    flex: 0 0 44px;
+    height: 44px;
+    width: 75%;
+    margin: 0 auto 2px;
+  }
   .sheet-waiver .signature .waiver-concessionaire-signature {
     display: flex;
     flex-direction: column;
@@ -513,6 +537,16 @@
   .sheet-waiver .manager .printed-signature {
     height: 30px;
     margin: -5px auto 0;
+  }
+  .sheet-waiver .policy-representative-signature {
+    width: 48%;
+    margin: 12px 0 0 auto;
+    text-align: center;
+    font-size: 13px;
+  }
+  .sheet-waiver .policy-representative-signature .printed-signature {
+    height: 34px;
+    margin: 0 auto 2px;
   }
 
   /* =========================================================
@@ -553,8 +587,25 @@
     .print-all-mode .tab-panel.doc-panel:last-child {
       page-break-after: auto;
     }
+    /* Print exactly two waiver sheets: the original plus its print-only duplicate. */
+    .waiver-print-copy {
+      display: none !important;
+    }
+    body.waiver-two-copies #tab-waiver .sheet-waiver {
+      break-after: page;
+      page-break-after: always;
+    }
+    body.waiver-two-copies #tab-waiver .waiver-print-copy {
+      display: block !important;
+      break-before: page;
+      page-break-before: always;
+      break-after: auto;
+      page-break-after: auto;
+    }
     
   }
+  /* The second waiver copy is only shown while printing. */
+  .waiver-print-copy { display: none; }
 </style>
 </head>
 <body>
@@ -666,15 +717,14 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Classification (Contract)</label>
-              <select id="in_classification" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#0878b9]">
-                <option value="">Select classification</option>
-                <option value="Residential">Residential</option>
-                <option value="Commercial">Commercial</option>
-                <option value="Industrial">Industrial</option>
-                <option value="Government">Government</option>
-                <option value="Institutional">Institutional</option>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Classification</label>
+              <select id="in_waiverType" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#0878b9]">
+                <option value="Residential" selected>Residential / Government</option>
+                <option value="CommercialA">Commercial A</option>
+                <option value="CommercialB">Commercial B</option>
+                <option value="CommercialC">Commercial C</option>
               </select>
+              <p class="text-[11px] text-slate-500 mt-1">Select the classification for the Waiver for Disconnection. The matching water rates will print automatically.</p>
             </div>
 
             <div>
@@ -721,7 +771,7 @@
         <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
             <h2 class="text-base font-bold text-[#0878b9]">2. Service Application &amp; Investigation</h2>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600"> Service Application & Investigation</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Application Form</span>
           </div>
 
           <div class="space-y-4">
@@ -874,6 +924,15 @@ I hereby understand that the connection will be made until it is approved and al
               <input type="text" id="in_witness" placeholder="Enter witness full name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#0878b9]">
             </div>
           </div>
+          <div class="mt-4 border-t border-slate-100 pt-4">
+            <label class="block text-xs font-bold text-slate-700 mb-2">Representative Signature (Optional)</label>
+            <p class="text-xs text-slate-500 mb-2">If someone is signing on behalf of the applicant, sign here.</p>
+            <canvas id="representativeSignaturePad" class="signature-pad-canvas" aria-label="Representative signature pad"></canvas>
+            <div class="flex items-center justify-between gap-3 mt-3">
+              <span id="representativeSignatureStatus" class="text-xs text-slate-500">No signature captured</span>
+              <button type="button" onclick="clearRepresentativeSignature()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">CLEAR REPRESENTATIVE SIGNATURE</button>
+            </div>
+          </div>
         </div>
 
       </div>
@@ -943,6 +1002,11 @@ I hereby understand that the connection will be made until it is approved and al
                   <div class="date-val" id="app_signatureDate"></div>
                 </div>
                 <div class="siglabel">Applicant's Signature <span style="font-weight:normal">　 Date</span></div>
+                <div class="app-representative-signature">
+                  <img id="app_representativeSignatureImage" class="printed-signature" alt="Representative signature" style="display:none">
+                  <div class="app-representative-line"><b id="app_representativeName"></b></div>
+                  <div class="siglabel">Representative's Signature</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1066,7 +1130,8 @@ I hereby understand that the connection will be made until it is approved and al
           </div>
 
           <div class="detail">
-            <label></label><span></span>
+            <label>Classification:</label>
+            <span id="con_classification"></span>
           </div>
 
           <div class="detail">
@@ -1087,10 +1152,6 @@ I hereby understand that the connection will be made until it is approved and al
             <label></label><span></span>
           </div>
 
-          <div class="detail">
-            <label>Classification:</label>
-            <span id="con_classification"></span>
-          </div>
         </div>
 
         <p class="paragraph">
@@ -1196,8 +1257,13 @@ I hereby understand that the connection will be made until it is approved and al
         </div>
 
         <div class="witnesses">
-          <div class="signature-line">Witness</div>
-          <div class="signature-line">Witness</div>
+          <div>
+            <img id="con_representativeSignatureImage" class="printed-signature contract-representative-signature" alt="Representative signature" style="display:none">
+            <div class="signature-line">
+              <b id="con_representativeName"></b><br>
+              Representative
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1270,11 +1336,11 @@ I hereby understand that the connection will be made until it is approved and al
             </div>
           </div>
 
-          <div>
-            <div style="height:28px"></div>
+          <div class="waiver-representative-signature">
+            <img id="wai_representativeSignatureImage" class="printed-signature" alt="Representative signature" style="display:none">
             <div class="sign-line">
-              <b id="wai_relationship"></b><br>
-              Relationship to Applicant (If representative)
+              <b id="wai_representative"></b><br>
+              Representative / Relationship: <span id="wai_relationship"></span>
             </div>
           </div>
         </div>
@@ -1298,36 +1364,14 @@ I hereby understand that the connection will be made until it is approved and al
           </p>
 
           <table>
-            <tr>
-              <td><b>Disconnection Period</b></td>
-              <td><b>Reconnection Fee</b></td>
-              <td><b>Water Rates for Residential:</b></td>
-            </tr>
-            <tr>
-              <td>1 - 5 months</td>
-              <td>P 300.00</td>
-              <td>0 - 10 = P 200.00 (minimum)</td>
-            </tr>
-            <tr>
-              <td>6 months and above</td>
-              <td>P 500.00</td>
-              <td>11 - 20 = P 22.50 / cubic</td>
-            </tr>
-            <tr>
-              <td>* 1 year and above to be permanently Disconnected</td>
-              <td></td>
-              <td>21 - 30 = P 25.00 / cubic</td>
-            </tr>
-            <tr>
-              <td></td>
-              <td></td>
-              <td>31 - 40 = P 30.00 / cubic</td>
-            </tr>
-            <tr>
-              <td></td>
-              <td></td>
-              <td>over 40 = P 37.50 / cubic</td>
-            </tr>
+            <thead>
+              <tr>
+                <td><b>Disconnection Period</b></td>
+                <td><b>Reconnection Fee</b></td>
+                <td><b id="wai_policyRateHeading">Water Rates for Residential / Government:</b></td>
+              </tr>
+            </thead>
+            <tbody id="wai_policyRows"></tbody>
           </table>
 
           <p>
@@ -1344,6 +1388,13 @@ I hereby understand that the connection will be made until it is approved and al
               <div class="sign-line">Signature of Concessionaire</div>
             </div>
           </div>
+          <div class="policy-representative-signature">
+            <img id="wai_policyRepresentativeSignatureImage" class="printed-signature" alt="Representative signature" style="display:none">
+            <div class="sign-line">
+              <b id="wai_policyRepresentativeName"></b><br>
+              Signature of Representative
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1357,11 +1408,12 @@ I hereby understand that the connection will be made until it is approved and al
   let activeRecordId = null;
   let printedNameManuallyEdited = false;
   let concessionaireSignatureData = '';
+  let representativeSignatureData = '';
 
   const DEFAULT_DECLARATION = `I hereby apply for a water connection site to be located at /\n\nI hereby understand that the connection will be made until it is approved and all charges are paid. I assume responsibility for the meter and all water that passes through the connection. I will conform to the rules and regulations of the Water District.`;
 
   const inputIds = [
-    'in_applicant', 'in_address', 'in_accountNo', 'in_classification',
+    'in_applicant', 'in_address', 'in_accountNo', 'in_waiverType',
     'in_contact', 'in_email', 'in_nearestConnection', 'in_docDate',
     'in_landmark', 'in_declaration', 'in_adequate', 'in_notAdequate',
     'in_investigatedBy', 'in_sketch', 'in_applicationFee', 'in_waterMeter',
@@ -1435,20 +1487,42 @@ I hereby understand that the connection will be made until it is approved and al
     syncAllDocuments();
   }
 
+  // Create a second identical waiver page for printing (two hard copies).
+  function prepareTwoWaiverCopies() {
+    const waiverPanel = $('tab-waiver');
+    const existingCopy = waiverPanel?.querySelector('.waiver-print-copy');
+    if (existingCopy) existingCopy.remove();
+    const originalSheet = waiverPanel?.querySelector('.sheet-waiver');
+    if (!originalSheet) return false;
+    const copy = originalSheet.cloneNode(true);
+    copy.classList.add('waiver-print-copy');
+    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    originalSheet.parentElement.appendChild(copy);
+    document.body.classList.add('waiver-two-copies');
+    return true;
+  }
+
+  function cleanupWaiverPrintCopies() {
+    document.querySelectorAll('.waiver-print-copy').forEach(el => el.remove());
+    document.body.classList.remove('waiver-two-copies');
+    document.body.classList.remove('print-all-mode');
+  }
+
+  window.addEventListener('afterprint', cleanupWaiverPrintCopies);
+
   // Print Single Document
   function printSingleDocument(tabId) {
     switchTab(tabId);
+    if (tabId === 'tab-waiver') prepareTwoWaiverCopies();
     setTimeout(() => window.print(), 100);
   }
 
-  // Print All 3 Documents
+  // Print All Documents (the waiver is printed in two copies).
   function printAllDocuments() {
     syncAllDocuments();
+    prepareTwoWaiverCopies();
     document.body.classList.add('print-all-mode');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => document.body.classList.remove('print-all-mode'), 500);
-    }, 100);
+    setTimeout(() => window.print(), 100);
   }
 
   // Date Formatting Helpers
@@ -1466,12 +1540,45 @@ I hereby understand that the connection will be made until it is approved and al
     return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
   }
 
+  // Disconnection waiver rate schedules copied from the supplied waiver PDFs.
+  const waiverRateSchedules = {
+    Residential: {
+      label: 'Residential / Government',
+      rates: ['0 - 10 = P 200.00 (minimum)', '11 - 20 = P 22.50 / cubic', '21 - 30 = P 25.00 / cubic', '31 - 40 = P 30.00 / cubic', 'over 40 = P 37.50 / cubic']
+    },
+    CommercialA: {
+      label: 'Commercial A',
+      rates: ['0 - 10 = P 350.00 (minimum)', '11 - 20 = P 39.35 / cubic', '21 - 30 = P 43.75 / cubic', '31 - 40 = P 52.50 / cubic', 'over 40 = P 65.60 / cubic']
+    },
+    CommercialB: {
+      label: 'Commercial B',
+      rates: ['0 - 10 = P 300.00 (minimum)', '11 - 20 = P 33.75 / cubic', '21 - 30 = P 37.50 / cubic', '31 - 40 = P 45.00 / cubic', 'over 40 = P 56.25 / cubic']
+    },
+    CommercialC: {
+      label: 'Commercial C',
+      rates: ['0 - 10 = P 250.00 (minimum)', '11 - 20 = P 28.10 / cubic', '21 - 30 = P 31.25 / cubic', '31 - 40 = P 37.50 / cubic', 'over 40 = P 46.85 / cubic']
+    }
+  };
+
+  function updateWaiverPolicy() {
+    const selectedType = $('in_waiverType')?.value || 'Residential';
+    const schedule = waiverRateSchedules[selectedType] || waiverRateSchedules.Residential;
+    $('wai_policyRateHeading').textContent = `Water Rates for ${schedule.label}:`;
+    const rows = [
+      ['1 - 5 months', 'P 300.00', schedule.rates[0]],
+      ['6 months and above', 'P 500.00', schedule.rates[1]],
+      ['* 1 year and above to be permanently Disconnected', '', schedule.rates[2]],
+      ['', '', schedule.rates[3]],
+      ['', '', schedule.rates[4]]
+    ];
+    $('wai_policyRows').innerHTML = rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
+  }
+
   // Sync All Inputs to All 3 Documents
   function syncAllDocuments() {
     const applicant = $('in_applicant').value.trim();
     const address = $('in_address').value.trim();
     const accountNo = $('in_accountNo').value.trim();
-    const classification = $('in_classification').value;
     const contact = $('in_contact').value.trim();
     const email = $('in_email').value.trim();
     const nearestConnection = $('in_nearestConnection').value.trim();
@@ -1507,6 +1614,8 @@ I hereby understand that the connection will be made until it is approved and al
     const printedName = $('in_printedName').value.trim() || applicant;
     const witness = $('in_witness').value.trim();
 
+    updateWaiverPolicy();
+
     // Update total display in entry tab
     $('in_totalDisplay').textContent = totalCharges.toFixed(2);
 
@@ -1531,6 +1640,9 @@ I hereby understand that the connection will be made until it is approved and al
     $('app_signatureImage').src = concessionaireSignatureData;
     $('app_signatureImage').style.display = concessionaireSignatureData ? 'block' : 'none';
     $('app_signatureDate').textContent = formatShortDate(docDate);
+    $('app_representativeName').textContent = representative.toUpperCase();
+    $('app_representativeSignatureImage').src = representativeSignatureData;
+    $('app_representativeSignatureImage').style.display = representativeSignatureData ? 'block' : 'none';
 
     $('app_adequate').textContent = adequate ? '✓' : '';
     $('app_notAdequate').textContent = notAdequate ? '✓' : '';
@@ -1568,11 +1680,15 @@ I hereby understand that the connection will be made until it is approved and al
     $('con_address').textContent = address;
     $('con_landmark').textContent = landmark.replace(/\n/g, ', ');
     $('con_accountNo').textContent = accountNo;
+    const classificationSelect = $('in_waiverType');
+    $('con_classification').textContent = classificationSelect?.selectedOptions?.[0]?.textContent?.trim() || 'Residential / Government';
     $('con_accountParagraph').textContent = accountNo || '________________';
     $('con_dateInstalled').textContent = formatLongDate(dateInstalled);
     $('con_make').textContent = make;
-    $('con_classification').textContent = classification;
     $('con_signatureName').textContent = applicant.toUpperCase();
+    $('con_representativeName').textContent = representative.toUpperCase();
+    $('con_representativeSignatureImage').src = representativeSignatureData;
+    $('con_representativeSignatureImage').style.display = representativeSignatureData ? 'block' : 'none';
     ['con_signatureImage', 'wai_signatureImage', 'wai_policySignatureImage'].forEach(id => {
       const img = $(id);
       img.src = concessionaireSignatureData;
@@ -1595,6 +1711,11 @@ I hereby understand that the connection will be made until it is approved and al
     $('wai_year').textContent = yearStr;
     $('wai_printedName').textContent = printedName.toUpperCase();
     $('wai_relationship').textContent = relationship;
+    $('wai_representativeSignatureImage').src = representativeSignatureData;
+    $('wai_representativeSignatureImage').style.display = representativeSignatureData ? 'block' : 'none';
+    $('wai_policyRepresentativeSignatureImage').src = representativeSignatureData;
+    $('wai_policyRepresentativeSignatureImage').style.display = representativeSignatureData ? 'block' : 'none';
+    $('wai_policyRepresentativeName').textContent = representative.toUpperCase();
     $('wai_witness').textContent = witness.toUpperCase();
   }
 
@@ -1629,6 +1750,7 @@ I hereby understand that the connection will be made until it is approved and al
       data[id] = el.type === 'checkbox' ? el.checked : el.value;
     });
     data.concessionaireSignatureData = concessionaireSignatureData;
+    data.representativeSignatureData = representativeSignatureData;
     return data;
   }
 
@@ -1638,12 +1760,14 @@ I hereby understand that the connection will be made until it is approved and al
       if (el.type === 'checkbox') {
         el.checked = !!data[id];
       } else {
-        el.value = data[id] ?? '';
+        el.value = data[id] ?? (id === 'in_waiverType' ? 'Residential' : '');
       }
     });
     printedNameManuallyEdited = Boolean(data.in_printedName && data.in_printedName !== data.in_applicant);
     concessionaireSignatureData = data.concessionaireSignatureData || '';
+    representativeSignatureData = data.representativeSignatureData || '';
     redrawSignaturePadFromData();
+    redrawRepresentativeSignaturePadFromData();
     syncAllDocuments();
   }
 
@@ -1706,7 +1830,7 @@ I hereby understand that the connection will be made until it is approved and al
       inputIds.forEach(id => {
         const el = $(id);
         if (el.type === 'checkbox') el.checked = false;
-        else el.value = '';
+        else el.value = id === 'in_waiverType' ? 'Residential' : '';
       });
       $('in_declaration').value = DEFAULT_DECLARATION;
       activeRecordId = null;
@@ -1791,7 +1915,6 @@ I hereby understand that the connection will be made until it is approved and al
       { key: 'in_applicant', label: 'Applicant / Concessionaire' },
       { key: 'in_accountNo', label: 'Account No / SIN' },
       { key: 'in_address', label: 'Service Address' },
-      { key: 'in_classification', label: 'Classification' },
       { key: 'in_contact', label: 'Contact Number' },
       { key: 'in_email', label: 'Email' },
       { key: 'in_docDate', label: 'Application Date' },
@@ -1908,9 +2031,76 @@ I hereby understand that the connection will be made until it is approved and al
     image.src = concessionaireSignatureData;
   }
 
+
+  // Independent representative signature pad
+  const representativeCanvas = $('representativeSignaturePad');
+  const representativeContext = representativeCanvas.getContext('2d');
+  let representativeDrawing = false;
+
+  function resizeRepresentativeCanvas() {
+    const rect = representativeCanvas.getBoundingClientRect();
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    representativeCanvas.width = Math.round(rect.width * ratio);
+    representativeCanvas.height = Math.round(rect.height * ratio);
+    representativeContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+    representativeContext.lineWidth = 2.2;
+    representativeContext.lineCap = 'round';
+    representativeContext.lineJoin = 'round';
+    representativeContext.strokeStyle = '#111827';
+    redrawRepresentativeSignaturePadFromData();
+  }
+  function representativePoint(event) {
+    const rect = representativeCanvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+  representativeCanvas.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    representativeDrawing = true;
+    representativeCanvas.setPointerCapture?.(event.pointerId);
+    const p = representativePoint(event);
+    representativeContext.beginPath();
+    representativeContext.moveTo(p.x, p.y);
+    representativeContext.lineTo(p.x + 0.01, p.y + 0.01);
+    representativeContext.stroke();
+  });
+  representativeCanvas.addEventListener('pointermove', event => {
+    if (!representativeDrawing) return;
+    event.preventDefault();
+    const p = representativePoint(event);
+    representativeContext.lineTo(p.x, p.y);
+    representativeContext.stroke();
+  });
+  function finishRepresentativeSignature() {
+    if (!representativeDrawing) return;
+    representativeDrawing = false;
+    representativeSignatureData = representativeCanvas.toDataURL('image/png');
+    $('representativeSignatureStatus').textContent = 'Signature captured';
+    syncAllDocuments();
+  }
+  representativeCanvas.addEventListener('pointerup', finishRepresentativeSignature);
+  representativeCanvas.addEventListener('pointercancel', finishRepresentativeSignature);
+  representativeCanvas.addEventListener('lostpointercapture', finishRepresentativeSignature);
+
+  function clearRepresentativeSignature(update = true) {
+    representativeContext.clearRect(0, 0, representativeCanvas.width, representativeCanvas.height);
+    representativeSignatureData = '';
+    $('representativeSignatureStatus').textContent = 'No signature captured';
+    if (update) syncAllDocuments();
+  }
+  function redrawRepresentativeSignaturePadFromData() {
+    representativeContext.clearRect(0, 0, representativeCanvas.width, representativeCanvas.height);
+    $('representativeSignatureStatus').textContent = representativeSignatureData ? 'Saved signature loaded' : 'No signature captured';
+    if (!representativeSignatureData) return;
+    const image = new Image();
+    image.onload = () => representativeContext.drawImage(image, 0, 0, representativeCanvas.clientWidth, representativeCanvas.clientHeight);
+    image.src = representativeSignatureData;
+  }
+
+  window.addEventListener('resize', () => { resizeSignatureCanvas(); resizeRepresentativeCanvas(); });
   // Initialize on load
   window.addEventListener('DOMContentLoaded', () => {
     resizeSignatureCanvas();
+    resizeRepresentativeCanvas();
     renderUnifiedRecords();
     syncAllDocuments();
   });
