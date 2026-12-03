@@ -15,7 +15,7 @@
     color: #111827;
   }
 
-  /* Custom UI Notification Toast / Modal */
+
   #toast-container {
     position: fixed;
     bottom: 20px;
@@ -39,9 +39,7 @@
     to { transform: translateY(0); opacity: 1; }
   }
 
-  /* =========================================================
-     DOCUMENT 1: SERVICE APPLICATION AND CONSTRUCTION FORM (A4)
-     ========================================================= */
+ 
   .sheet-app {
     width: 210mm;
     min-height: 297mm;
@@ -262,9 +260,7 @@
     font: 13px Arial, sans-serif;
   }
 
-  /* =========================================================
-     DOCUMENT 2: CONTRACT FOR WATER SERVICE INSTALLATION (1 PAGE)
-     ========================================================= */
+
   .sheet-contract {
     width: 210mm;
     min-height: 297mm;
@@ -355,9 +351,6 @@
     margin: 0 auto 2px;
   }
 
-  /* =========================================================
-     DOCUMENT 3: WAIVER FOR DISCONNECTION OF WATER SERVICE
-     ========================================================= */
   .sheet-waiver {
     background: #ffffff;
     width: 8.5in;
@@ -474,7 +467,6 @@
     width: 100%;
   }
 
-  /* Concessionaire signature pad */
   .signature-pad-canvas {
     display: block;
     width: 100%;
@@ -522,8 +514,7 @@
     justify-content: flex-start;
     align-items: center;
   }
-  /* Keep the handwritten signature clearly ABOVE the printed name and signature line. */
-  .sheet-waiver .signature .waiver-concessionaire-signature .printed-signature {
+   .sheet-waiver .signature .waiver-concessionaire-signature .printed-signature {
     order: 0;
     flex: 0 0 44px;
     height: 44px;
@@ -549,9 +540,6 @@
     margin: 0 auto 2px;
   }
 
-  /* =========================================================
-     PRINT MEDIA RULES
-     ========================================================= */
   @media print {
     @page {
       size: 8.5in 13in;
@@ -587,8 +575,7 @@
     .print-all-mode .tab-panel.doc-panel:last-child {
       page-break-after: auto;
     }
-    /* Print exactly two waiver sheets: the original plus its print-only duplicate. */
-    .waiver-print-copy {
+       .waiver-print-copy {
       display: none !important;
     }
     body.waiver-two-copies #tab-waiver .sheet-waiver {
@@ -604,7 +591,6 @@
     }
     
   }
-  /* The second waiver copy is only shown while printing. */
   .waiver-print-copy { display: none; }
 </style>
 </head>
@@ -1341,7 +1327,6 @@ I hereby understand that the connection will be made until it is approved and al
             <div class="sign-line">
                        <b id="wai_policyRepresentativeName"></b><br>
               <b id="wai_representative"></b>
-              <b id="wai_policyRepresentativeName"></b>
               Representative / Relationship: <span id="wai_relationship"></span>
             </div>
           </div>
@@ -1393,7 +1378,7 @@ I hereby understand that the connection will be made until it is approved and al
           <div class="policy-representative-signature">
             <img id="wai_policyRepresentativeSignatureImage" class="printed-signature" alt="Representative signature" style="display:none">
             <div class="sign-line">
-             
+              <b id="wai_policyRepresentativeName"></b>
               Signature of Representative
             </div>
           </div>
@@ -1428,7 +1413,6 @@ I hereby understand that the connection will be made until it is approved and al
 
   const $ = id => document.getElementById(id);
 
-  // Toast notification helper
   function showToast(message, type = 'success') {
     const container = $('toast-container');
     const toast = document.createElement('div');
@@ -1443,7 +1427,6 @@ I hereby understand that the connection will be made until it is approved and al
     }, 3000);
   }
 
-  // Custom Confirm Dialog
   function showConfirm(title, message, onConfirm) {
     $('confirm-title').textContent = title;
     $('confirm-message').textContent = message;
@@ -1465,7 +1448,7 @@ I hereby understand that the connection will be made until it is approved and al
     };
   }
 
-  // Tab switching
+
   function switchTab(targetId) {
     document.body.classList.remove('print-all-mode');
     document.querySelectorAll('.tab-panel').forEach(panel => {
@@ -1488,8 +1471,6 @@ I hereby understand that the connection will be made until it is approved and al
 
     syncAllDocuments();
   }
-
-  // Create a second identical waiver page for printing (two hard copies).
   function prepareTwoWaiverCopies() {
     const waiverPanel = $('tab-waiver');
     const existingCopy = waiverPanel?.querySelector('.waiver-print-copy');
@@ -1512,14 +1493,11 @@ I hereby understand that the connection will be made until it is approved and al
 
   window.addEventListener('afterprint', cleanupWaiverPrintCopies);
 
-  // Print Single Document
   function printSingleDocument(tabId) {
     switchTab(tabId);
     if (tabId === 'tab-waiver') prepareTwoWaiverCopies();
     setTimeout(() => window.print(), 100);
   }
-
-  // Print All Documents (the waiver is printed in two copies).
   function printAllDocuments() {
     syncAllDocuments();
     prepareTwoWaiverCopies();
@@ -1527,7 +1505,7 @@ I hereby understand that the connection will be made until it is approved and al
     setTimeout(() => window.print(), 100);
   }
 
-  // Date Formatting Helpers
+
   function formatLongDate(isoDate) {
     if (!isoDate) return '';
     const d = new Date(isoDate + 'T00:00:00');
@@ -1542,7 +1520,6 @@ I hereby understand that the connection will be made until it is approved and al
     return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
   }
 
-  // Disconnection waiver rate schedules copied from the supplied waiver PDFs.
   const waiverRateSchedules = {
     Residential: {
       label: 'Residential / Government',
@@ -1576,7 +1553,6 @@ I hereby understand that the connection will be made until it is approved and al
     $('wai_policyRows').innerHTML = rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
   }
 
-  // Sync All Inputs to All 3 Documents
   function syncAllDocuments() {
     const applicant = $('in_applicant').value.trim();
     const address = $('in_address').value.trim();
@@ -1618,10 +1594,9 @@ I hereby understand that the connection will be made until it is approved and al
 
     updateWaiverPolicy();
 
-    // Update total display in entry tab
+   
     $('in_totalDisplay').textContent = totalCharges.toFixed(2);
 
-    // Date breakdown for Contract & Waiver
     let dayStr = '', monthStr = '', yearStr = '2026';
     if (docDate) {
       const parsed = new Date(docDate + 'T00:00:00');
@@ -1632,9 +1607,6 @@ I hereby understand that the connection will be made until it is approved and al
       }
     }
 
-    // -----------------------------------------
-    // 1. Populate Service Application Form
-    // -----------------------------------------
     $('app_applicant').textContent = applicant;
     $('app_address').textContent = address;
     $('app_declaration').textContent = declaration;
@@ -1675,9 +1647,6 @@ I hereby understand that the connection will be made until it is approved and al
     $('app_installationRemarks').textContent = installationRemarks;
     $('app_sketch').textContent = sketch;
 
-    // -----------------------------------------
-    // 2. Populate Contract for Water Service
-    // -----------------------------------------
     $('con_name').textContent = applicant;
     $('con_address').textContent = address;
     $('con_landmark').textContent = landmark.replace(/\n/g, ', ');
@@ -1701,9 +1670,6 @@ I hereby understand that the connection will be made until it is approved and al
     $('con_month').textContent = monthStr || '__________';
     $('con_year').textContent = yearStr;
 
-    // -----------------------------------------
-    // 3. Populate Waiver for Disconnection
-    // -----------------------------------------
     $('wai_applicant').textContent = applicant;
     $('wai_representative').textContent = representative;
     $('wai_address').textContent = address;
@@ -1721,7 +1687,6 @@ I hereby understand that the connection will be made until it is approved and al
     $('wai_witness').textContent = witness.toUpperCase();
   }
 
-  // Auto-sync Signed Over Printed Name with Applicant unless manually edited
   $('in_applicant').addEventListener('input', () => {
     if (!printedNameManuallyEdited) {
       $('in_printedName').value = $('in_applicant').value;
@@ -1734,7 +1699,6 @@ I hereby understand that the connection will be made until it is approved and al
     syncAllDocuments();
   });
 
-  // Attach listeners to all remaining inputs
   inputIds.forEach(id => {
     if (id !== 'in_applicant' && id !== 'in_printedName') {
       $(id).addEventListener('input', syncAllDocuments);
@@ -1742,9 +1706,6 @@ I hereby understand that the connection will be made until it is approved and al
     }
   });
 
-  // =========================================================
-  // RECORD MANAGEMENT (Save, Load, Delete, Clear, Export CSV)
-  // =========================================================
   function collectFormData() {
     const data = {};
     inputIds.forEach(id => {
@@ -1944,10 +1905,6 @@ I hereby understand that the connection will be made until it is approved and al
     URL.revokeObjectURL(link.href);
     showToast('CSV exported successfully!');
   }
-
-  // =========================================================
-  // CONCESSIONAIRE SIGNATURE PAD (mouse, stylus, touch)
-  // =========================================================
   const signatureCanvas = $('concessionaireSignaturePad');
   const signatureContext = signatureCanvas.getContext('2d');
   let signatureDrawing = false;
@@ -2034,7 +1991,7 @@ I hereby understand that the connection will be made until it is approved and al
   }
 
 
-  // Independent representative signature pad
+
   const representativeCanvas = $('representativeSignaturePad');
   const representativeContext = representativeCanvas.getContext('2d');
   let representativeDrawing = false;
@@ -2099,7 +2056,7 @@ I hereby understand that the connection will be made until it is approved and al
   }
 
   window.addEventListener('resize', () => { resizeSignatureCanvas(); resizeRepresentativeCanvas(); });
-  // Initialize on load
+
   window.addEventListener('DOMContentLoaded', () => {
     resizeSignatureCanvas();
     resizeRepresentativeCanvas();
