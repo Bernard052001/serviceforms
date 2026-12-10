@@ -931,7 +931,7 @@ I hereby understand that the connection will be made until it is approved and al
             <input type="file" id="supportingImageCapture" accept="image/*" capture="environment" class="hidden">
             <span class="text-[11px] text-slate-500">Use your device camera to photograph and attach a document.</span>
           </div>
-          <p class="text-[11px] text-slate-500 mt-2">Maximum 1.5 MB per file and 50 MB total per customer record. Actual capacity may be limited by your browser storage quota.</p>
+          <p class="text-[11px] text-slate-500 mt-2">Maximum 5.0 MB per file and 50 MB total per customer record. Actual capacity may be limited by your browser storage quota.</p>
           <div id="supportingDocumentsList" class="mt-4 space-y-2" aria-live="polite">
             <p class="text-xs text-slate-500">No supporting documents attached.</p>
           </div>
@@ -1763,7 +1763,7 @@ I hereby understand that the connection will be made until it is approved and al
     const files = Array.from(fileList || []);
     for (const file of files) {
       if (file.size > MAX_SUPPORT_FILE_BYTES) {
-        showToast(`${file.name} exceeds the 1.5 MB per-file limit.`, 'error');
+        showToast(`${file.name} exceeds the 5.0 MB per-file limit.`, 'error');
         continue;
       }
       const currentBytes = supportingDocuments.reduce((sum, item) => sum + (item.size || 0), 0);
