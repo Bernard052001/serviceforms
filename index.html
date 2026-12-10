@@ -598,7 +598,7 @@
 
 <div id="toast-container" class="no-print"></div>
 
-<!-- CONFIRMATION MODAL (Replaces native confirm()) -->
+
 <div id="confirm-modal" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
   <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
     <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
@@ -615,10 +615,7 @@
   <div class="max-w-7xl mx-auto px-4 py-3">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-[#0878b9] text-white flex items-center justify-center font-bold text-sm shrink-0">
-          TWD
-        </div>
-        <div>
+            <div>
           <h1 class="text-[#0878b9] font-bold text-base sm:text-lg leading-tight">TIAONG WATER DISTRICT — NEW CONNECTION FORM</h1>
   
         </div>
@@ -918,6 +915,25 @@ I hereby understand that the connection will be made until it is approved and al
               <span id="representativeSignatureStatus" class="text-xs text-slate-500">No signature captured</span>
               <button type="button" onclick="clearRepresentativeSignature()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">CLEAR REPRESENTATIVE SIGNATURE</button>
             </div>
+          </div>
+        </div>
+
+        <!-- Supporting Documents -->
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+          <div class="border-b border-slate-100 pb-3 mb-4">
+            <h2 class="text-base font-bold text-[#0878b9]">6. Supporting Documents</h2>
+            <p class="text-xs text-slate-500 mt-1">Attach documents related to this new water connection application. Files are saved with the customer record in this browser.</p>
+          </div>
+          <label for="supportingDocumentsInput" class="block text-xs font-bold text-slate-700 mb-2">Choose files (PDF, JPG, PNG, DOC, DOCX)</label>
+          <input type="file" id="supportingDocumentsInput" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="block w-full text-sm text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-[#0878b9] hover:file:bg-sky-100">
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <label for="supportingImageCapture" class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0878b9] px-4 py-2 text-xs font-bold text-white hover:bg-sky-700">📷 CAPTURE IMAGE</label>
+            <input type="file" id="supportingImageCapture" accept="image/*" capture="environment" class="hidden">
+            <span class="text-[11px] text-slate-500">Use your device camera to photograph and attach a document.</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-2">Maximum 1.5 MB per file and 50 MB total per customer record. Actual capacity may be limited by your browser storage quota.</p>
+          <div id="supportingDocumentsList" class="mt-4 space-y-2" aria-live="polite">
+            <p class="text-xs text-slate-500">No supporting documents attached.</p>
           </div>
         </div>
 
@@ -1396,6 +1412,7 @@ I hereby understand that the connection will be made until it is approved and al
   let printedNameManuallyEdited = false;
   let concessionaireSignatureData = '';
   let representativeSignatureData = '';
+  let supportingDocuments = [];
 
   const DEFAULT_DECLARATION = `I hereby apply for a water connection site to be located at /\n\nI hereby understand that the connection will be made until it is approved and all charges are paid. I assume responsibility for the meter and all water that passes through the connection. I will conform to the rules and regulations of the Water District.`;
 
@@ -1714,6 +1731,7 @@ I hereby understand that the connection will be made until it is approved and al
     });
     data.concessionaireSignatureData = concessionaireSignatureData;
     data.representativeSignatureData = representativeSignatureData;
+    data.supportingDocuments = supportingDocuments;
     return data;
   }
 
@@ -1729,9 +1747,101 @@ I hereby understand that the connection will be made until it is approved and al
     printedNameManuallyEdited = Boolean(data.in_printedName && data.in_printedName !== data.in_applicant);
     concessionaireSignatureData = data.concessionaireSignatureData || '';
     representativeSignatureData = data.representativeSignatureData || '';
+    supportingDocuments = Array.isArray(data.supportingDocuments) ? data.supportingDocuments : [];
+    renderSupportingDocuments();
     redrawSignaturePadFromData();
     redrawRepresentativeSignaturePadFromData();
     syncAllDocuments();
+  }
+
+  const supportingDocumentsInput = $('supportingDocumentsInput');
+  const supportingImageCapture = $('supportingImageCapture');
+  const MAX_SUPPORT_FILE_BYTES = 1.5 * 1024 * 1024;
+  const MAX_SUPPORT_TOTAL_BYTES = 50 * 1024 * 1024;
+
+  async function addSupportingFiles(fileList) {
+    const files = Array.from(fileList || []);
+    for (const file of files) {
+      if (file.size > MAX_SUPPORT_FILE_BYTES) {
+        showToast(`${file.name} exceeds the 1.5 MB per-file limit.`, 'error');
+        continue;
+      }
+      const currentBytes = supportingDocuments.reduce((sum, item) => sum + (item.size || 0), 0);
+      if (currentBytes + file.size > MAX_SUPPORT_TOTAL_BYTES) {
+        showToast('The total attachment limit is 50 MB per customer record.', 'error');
+        break;
+      }
+      if (supportingDocuments.some(item => item.name === file.name && item.size === file.size)) {
+        showToast(`${file.name} is already attached.`, 'info');
+        continue;
+      }
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsDataURL(file);
+        });
+        supportingDocuments.push({ name: file.name, type: file.type || 'application/octet-stream', size: file.size, dataUrl });
+      } catch (error) {
+        showToast(`Could not attach ${file.name}.`, 'error');
+      }
+    }
+    renderSupportingDocuments();
+  }
+
+  supportingDocumentsInput.addEventListener('change', async event => {
+    await addSupportingFiles(event.target.files);
+    supportingDocumentsInput.value = '';
+  });
+
+  supportingImageCapture.addEventListener('change', async event => {
+    await addSupportingFiles(event.target.files);
+    supportingImageCapture.value = '';
+  });
+
+  function renderSupportingDocuments() {
+    const list = $('supportingDocumentsList');
+    if (!list) return;
+    list.replaceChildren();
+    if (!supportingDocuments.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-xs text-slate-500';
+      empty.textContent = 'No supporting documents attached.';
+      list.appendChild(empty);
+      return;
+    }
+    supportingDocuments.forEach((file, index) => {
+      const row = document.createElement('div');
+      row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2';
+      const info = document.createElement('div');
+      info.className = 'min-w-0';
+      const name = document.createElement('p');
+      name.className = 'text-xs font-semibold text-slate-800 break-all';
+      name.textContent = file.name;
+      const size = document.createElement('p');
+      size.className = 'text-[11px] text-slate-500';
+      size.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+      info.append(name, size);
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-2';
+      const download = document.createElement('a');
+      download.href = file.dataUrl;
+      download.download = file.name;
+      download.textContent = 'Download';
+      download.className = 'text-xs font-bold text-[#0878b9] hover:underline';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.className = 'text-xs font-bold text-red-600 hover:underline';
+      remove.addEventListener('click', () => {
+        supportingDocuments.splice(index, 1);
+        renderSupportingDocuments();
+      });
+      actions.append(download, remove);
+      row.append(info, actions);
+      list.appendChild(row);
+    });
   }
 
   function saveUnifiedRecord() {
@@ -1757,9 +1867,14 @@ I hereby understand that the connection will be made until it is approved and al
       unifiedRecords.unshift({ ...data, id: activeRecordId, createdAt: new Date().toISOString() });
     }
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(unifiedRecords));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(unifiedRecords));
+    } catch (error) {
+      showToast('Could not save this record. Remove some large attachments or free browser storage, then try again.', 'error');
+      return;
+    }
     renderUnifiedRecords();
-    showToast('Customer record saved across all 3 forms!');
+    showToast('Customer record and supporting documents saved!');
   }
 
   function loadUnifiedRecord(id) {
@@ -1799,6 +1914,11 @@ I hereby understand that the connection will be made until it is approved and al
       activeRecordId = null;
       printedNameManuallyEdited = false;
       concessionaireSignatureData = '';
+      supportingDocuments = [];
+      $('supportingDocumentsInput').value = '';
+      $('supportingImageCapture').value = '';
+      renderSupportingDocuments();
+      clearRepresentativeSignature(false);
       clearConcessionaireSignature(false);
       syncAllDocuments();
       if (askConfirm) showToast('Form cleared for new customer.', 'info');
